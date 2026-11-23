@@ -40,13 +40,14 @@ class PricingItemTab extends StatelessWidget {
             buildTableHeader(
               [
                 'Komponen & Jenis Biaya',
-                'Jumlah',
-                'Jumlah SPK',
+                'Jumlah (Pricing)',
+                'Jumlah (SPK)',
                 'Frekuensi',
                 'Harga',
                 '',
               ],
               flexes: const [3, 2, 2, 2, 3],
+              accents: const [null, AppColors.brand, AppColors.warn],
             ),
             for (final row in rows)
               PricingItemRowWidget(
@@ -267,6 +268,7 @@ class PricingItemRowWidget extends StatelessWidget {
                 child: CounterInput(
                   initialValue: row.qty.value,
                   min: row.spkQty.value < 1 ? 1 : row.spkQty.value.toDouble(),
+                  accent: AppColors.brand,
                   enabled: !isReadOnly,
                   onChanged: (val) {
                     row.qty.value = val;
@@ -279,6 +281,7 @@ class PricingItemRowWidget extends StatelessWidget {
                 child: CounterInput(
                   initialValue: row.spkQty.value.toDouble(),
                   min: 1,
+                  accent: AppColors.warn,
                   enabled: !isReadOnly,
                   onChanged: (val) {
                     if (val >= 1) {
@@ -306,33 +309,46 @@ class PricingItemRowWidget extends StatelessWidget {
               const SizedBox(width: 16.0),
               Expanded(
                 flex: 3,
-                child: (row.kind == 5 || row.kind == 0)
-                    ? buildInput(
-                        row.unitPrice.value % 1 == 0
-                            ? row.unitPrice.value.toInt().toString()
-                            : row.unitPrice.value.toString(),
-                        (val) {
-                          row.unitPrice.value = double.tryParse(val) ?? 0.0;
-                        },
-                        enabled: !isReadOnly,
-                        key: row.kind == 0
-                            ? const Key('custom_item_price')
-                            : null,
-                      )
-                    : Align(
-                        alignment: Alignment.centerRight,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 10.0),
-                          child: Text(
-                            formatRp(row.unitPrice.value),
-                            style: const TextStyle(
-                              fontSize: 13.0,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.text,
+                child: Container(
+                  padding: const EdgeInsets.only(left: 8.0),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      left: BorderSide(
+                        color: AppColors.borderStrong,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                  child: (row.kind == 5 || row.kind == 0)
+                      ? buildInput(
+                          row.unitPrice.value % 1 == 0
+                              ? row.unitPrice.value.toInt().toString()
+                              : row.unitPrice.value.toString(),
+                          (val) {
+                            row.unitPrice.value = double.tryParse(val) ?? 0.0;
+                          },
+                          enabled: !isReadOnly,
+                          key: row.kind == 0
+                              ? const Key('custom_item_price')
+                              : null,
+                        )
+                      : Align(
+                          alignment: Alignment.centerRight,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10.0,
+                            ),
+                            child: Text(
+                              formatRp(row.unitPrice.value),
+                              style: const TextStyle(
+                                fontSize: 13.0,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.text,
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                ),
               ),
               const SizedBox(width: 8.0),
               if (!isReadOnly)

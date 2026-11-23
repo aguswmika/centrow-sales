@@ -14,7 +14,7 @@ abstract final class AppConfig {
     buildNumber = info.buildNumber;
   }
 
-  static const bool isProd = true;
+  static const bool isProd = false;
   static const String apiBaseUrl = isProd
       ? 'https://erp.nohama.id/api'
       : 'http://10.0.2.2:8000/api';

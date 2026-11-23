@@ -9,6 +9,10 @@ class CounterInput extends StatefulWidget {
   final double? max;
   final bool enabled;
 
+  /// Optional tint for the field (background + border) to visually
+  /// distinguish inputs, e.g. Pricing vs SPK.
+  final Color? accent;
+
   const CounterInput({
     super.key,
     required this.initialValue,
@@ -16,6 +20,7 @@ class CounterInput extends StatefulWidget {
     this.min,
     this.max,
     this.enabled = true,
+    this.accent,
   });
 
   @override
@@ -111,6 +116,19 @@ class _CounterInputState extends State<CounterInput> {
 
   @override
   Widget build(BuildContext context) {
+    // Thin left divider separates each column of the pricing table.
+    return Container(
+      padding: const EdgeInsets.only(left: 8.0),
+      decoration: const BoxDecoration(
+        border: Border(
+          left: BorderSide(color: AppColors.borderStrong, width: 1.5),
+        ),
+      ),
+      child: _buildCounter(),
+    );
+  }
+
+  Widget _buildCounter() {
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -125,8 +143,15 @@ class _CounterInputState extends State<CounterInput> {
             height: 34.0,
             margin: const EdgeInsets.symmetric(horizontal: 6.0),
             decoration: BoxDecoration(
-              color: AppColors.subtle,
-              border: Border.all(color: AppColors.border, width: 1.5),
+              color: widget.accent != null
+                  ? widget.accent!.withValues(alpha: 0.08)
+                  : AppColors.subtle,
+              border: Border.all(
+                color: widget.accent != null
+                    ? widget.accent!.withValues(alpha: 0.5)
+                    : AppColors.borderStrong,
+                width: 1.5,
+              ),
               borderRadius: AppRadius.borderSm,
             ),
             child: TextField(

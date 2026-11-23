@@ -122,6 +122,7 @@ class CurrencyInputFormatter extends TextInputFormatter {
 Widget buildTableHeader(
   List<String> columns, {
   List<int> flexes = const [3, 1, 1, 1, 2, 2],
+  List<Color?>? accents,
 }) {
   return Container(
     color: AppColors.subtle,
@@ -132,10 +133,16 @@ Widget buildTableHeader(
           if (i > 0) SizedBox(width: (i >= flexes.length - 2) ? 16.0 : 8.0),
           Expanded(
             flex: flexes[i],
-            child: buildTh(
-              columns[i],
-              center: i > 0 && i < flexes.length - 2 && flexes[i] == 1,
-              right: i >= flexes.length - 2 || (i > 0 && flexes[i] > 1),
+            child: _headerCell(
+              buildTh(
+                columns[i],
+                center: i > 0 && i < flexes.length - 2 && flexes[i] == 1,
+                right: i >= flexes.length - 2 || (i > 0 && flexes[i] > 1),
+                color: (accents != null && i < accents.length)
+                    ? accents[i]
+                    : null,
+              ),
+              divider: i > 0,
             ),
           ),
         ],
@@ -146,13 +153,37 @@ Widget buildTableHeader(
   );
 }
 
-Widget buildTh(String text, {bool center = false, bool right = false}) {
+Widget _headerCell(Widget child, {required bool divider}) {
+  if (!divider) return child;
+  // Same height as a CounterInput row so header and row dividers match.
+  return Container(
+    height: 34.0,
+    padding: const EdgeInsets.only(left: 8.0),
+    decoration: const BoxDecoration(
+      border: Border(
+        left: BorderSide(color: AppColors.borderStrong, width: 1.5),
+      ),
+    ),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [child],
+    ),
+  );
+}
+
+Widget buildTh(
+  String text, {
+  bool center = false,
+  bool right = false,
+  Color? color,
+}) {
   return Text(
     text.toUpperCase(),
     style: GoogleFonts.inter(
       fontSize: 11.0,
       fontWeight: FontWeight.w700,
-      color: AppColors.sec,
+      color: color ?? AppColors.sec,
       letterSpacing: 0.5,
     ),
     textAlign: right
@@ -175,7 +206,7 @@ Widget buildInput(
       color: enabled
           ? AppColors.subtle
           : AppColors.border.withValues(alpha: 0.3),
-      border: Border.all(color: AppColors.border, width: 1.5),
+      border: Border.all(color: AppColors.borderStrong, width: 1.5),
       borderRadius: AppRadius.borderSm,
     ),
     child: TextFormField(

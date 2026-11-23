@@ -94,13 +94,14 @@ class PricingSupplyTab extends StatelessWidget {
               buildTableHeader(
                 [
                   'Bahan Kimia',
-                  'Dosis SPK',
-                  'Dosis Pricing',
+                  'Dosis (Pricing)',
+                  'Dosis (SPK)',
                   'Volume Pengaplikasian',
                   'Frekuensi',
                   '',
                 ],
                 flexes: const [4, 3, 3, 3, 2],
+                accents: const [null, AppColors.brand, AppColors.warn],
               ),
               for (final group in _groupByPest(chemicals)) ...[
                 if (group.key != null) _PestGroupHeader(name: group.key!),
@@ -117,8 +118,15 @@ class PricingSupplyTab extends StatelessWidget {
             if (tools.isNotEmpty) ...[
               if (chemicals.isNotEmpty) const SizedBox(height: 16.0),
               buildTableHeader(
-                ['Nama Alat', 'Terpasang', 'Qty', 'Frekuensi', ''],
+                [
+                  'Nama Alat',
+                  'Qty (Pricing)',
+                  'Terpasang (SPK)',
+                  'Frekuensi',
+                  '',
+                ],
                 flexes: const [4, 2, 2, 2],
+                accents: const [null, AppColors.brand, AppColors.warn],
               ),
               for (final row in tools)
                 PricingToolRowWidget(
@@ -405,18 +413,14 @@ class PricingSupplyRowWidget extends StatelessWidget {
                       children: [
                         Expanded(
                           child: CounterInput(
-                            initialValue: row.spkDoseUsage.value,
-                            min: row.doseMinLimit ?? 0.1,
-                            max: row.doseMaxLimit,
+                            initialValue: row.doseUsage.value,
+                            min: row.spkDoseUsage.value > 0.1
+                                ? row.spkDoseUsage.value
+                                : 0.1,
+                            accent: AppColors.brand,
                             enabled: !isReadOnly,
                             onChanged: (val) {
-                              batch(() {
-                                row.spkDoseUsage.value = val;
-                                // SPK dose is the floor for the pricing dose.
-                                if (row.doseUsage.value < val) {
-                                  row.doseUsage.value = val;
-                                }
-                              });
+                              row.doseUsage.value = val;
                             },
                           ),
                         ),
@@ -441,13 +445,19 @@ class PricingSupplyRowWidget extends StatelessWidget {
                       children: [
                         Expanded(
                           child: CounterInput(
-                            initialValue: row.doseUsage.value,
-                            min: row.spkDoseUsage.value > 0.1
-                                ? row.spkDoseUsage.value
-                                : 0.1,
+                            initialValue: row.spkDoseUsage.value,
+                            min: row.doseMinLimit ?? 0.1,
+                            max: row.doseMaxLimit,
+                            accent: AppColors.warn,
                             enabled: !isReadOnly,
                             onChanged: (val) {
-                              row.doseUsage.value = val;
+                              batch(() {
+                                row.spkDoseUsage.value = val;
+                                // SPK dose is the floor for the pricing dose.
+                                if (row.doseUsage.value < val) {
+                                  row.doseUsage.value = val;
+                                }
+                              });
                             },
                           ),
                         ),
@@ -777,11 +787,12 @@ class PricingToolRowWidget extends StatelessWidget {
                   Expanded(
                     flex: 2,
                     child: CounterInput(
-                      initialValue: row.installedUnits.value?.toDouble() ?? 1.0,
+                      initialValue: row.doseUsage.value,
                       min: 1,
+                      accent: AppColors.brand,
                       enabled: !isReadOnly,
                       onChanged: (val) {
-                        row.installedUnits.value = val.toInt();
+                        row.doseUsage.value = val;
                       },
                     ),
                   ),
@@ -789,11 +800,12 @@ class PricingToolRowWidget extends StatelessWidget {
                   Expanded(
                     flex: 2,
                     child: CounterInput(
-                      initialValue: row.doseUsage.value,
+                      initialValue: row.installedUnits.value?.toDouble() ?? 1.0,
                       min: 1,
+                      accent: AppColors.warn,
                       enabled: !isReadOnly,
                       onChanged: (val) {
-                        row.doseUsage.value = val;
+                        row.installedUnits.value = val.toInt();
                       },
                     ),
                   ),

@@ -172,7 +172,7 @@ void main() {
       expect(find.text('Add On'), findsNothing);
       expect(find.text('Add On (Paket)'), findsNothing);
       // Verify the SPK quantity column header is still shown (header text is uppercased)
-      expect(find.text('JUMLAH SPK'), findsOneWidget);
+      expect(find.text('JUMLAH (SPK)'), findsOneWidget);
       // Verify delete button icon Icons.close_rounded is NOT present
       expect(find.byIcon(Icons.close_rounded), findsNothing);
 
@@ -340,21 +340,22 @@ void main() {
       await tester.pumpWidget(createWidget(isReadOnly: false));
       await tester.pumpAndSettle();
 
-      expect(find.text('DOSIS PRICING'), findsOneWidget);
+      expect(find.text('DOSIS (PRICING)'), findsOneWidget);
+      expect(find.text('DOSIS (SPK)'), findsOneWidget);
       expect(find.text('DOSIS'), findsNothing);
       expect(find.text('Min: 1.0 BTL - Max: 3.0 BTL'), findsOneWidget);
 
-      // Chemical row CounterInputs in order: spkDoseUsage, doseUsage, applicationVolume, freq
+      // Chemical row CounterInputs in order: doseUsage (pricing), spkDoseUsage, applicationVolume, freq
       final inputs = tester
           .widgetList<CounterInput>(find.byType(CounterInput))
           .toList();
       expect(inputs.length, 4);
 
-      final spkInput = inputs[0];
+      final spkInput = inputs[1];
       expect(spkInput.min, 1.0);
       expect(spkInput.max, 3.0);
 
-      final pricingInput = inputs[1];
+      final pricingInput = inputs[0];
       // SPK dose (2.0) is the floor for the pricing dose; no master max.
       expect(pricingInput.min, 2.0);
       expect(pricingInput.max, isNull);
