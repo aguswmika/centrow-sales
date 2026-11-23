@@ -273,6 +273,102 @@ void main() {
     },
   );
 
+  testWidgets('chemicals are grouped by pest, rows without pest last', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    PricingSupplyRow chem(String id, String title, String? pest) =>
+        PricingSupplyRow(
+          id: id,
+          title: title,
+          code: id,
+          uomCode: 'BTL',
+          kind: 1,
+          pestName: pest,
+          initialProductMappingId: 'pm-$id',
+        );
+    controller.supplies.addAll([
+      chem('a', 'Prod A', 'Kecoa'),
+      chem('b', 'Prod B', null),
+      chem('c', 'Prod C', 'Tikus'),
+      chem('d', 'Prod D', 'Kecoa'),
+    ]);
+
+    await tester.pumpWidget(createWidget(isReadOnly: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hama: Kecoa'), findsOneWidget);
+    expect(find.text('Hama: Tikus'), findsOneWidget);
+    double y(String t) => tester.getTopLeft(find.text(t).first).dy;
+    expect(y('Hama: Kecoa') < y('Prod A'), isTrue);
+    expect(y('Prod A') < y('Prod D'), isTrue);
+    expect(y('Prod D') < y('Hama: Tikus'), isTrue);
+    expect(y('Prod C') < y('Prod B'), isTrue);
+  });
+
+  testWidgets(
+    'chemical row shows Dosis Pricing header and applies master limits only to Dosis SPK input',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      controller.supplies.add(
+        PricingSupplyRow(
+          id: 'mat-limit',
+          title: 'Termidor 25EC',
+          code: 'CHM-01',
+          uomCode: 'BTL',
+          kind: 1,
+          initialProductMappingId: 'pm-1',
+          initialDoseUsage: 5.0,
+          initialSpkDoseUsage: 2.0,
+          initialDoseUnitId: 'u-1',
+          initialApplicationVolume: 5.0,
+          initialApplicationVolumeUnitId: 'u-2',
+          initialFreq: 2.0,
+          doseMinLimit: 1.0,
+          doseMaxLimit: 3.0,
+        ),
+      );
+
+      await tester.pumpWidget(createWidget(isReadOnly: false));
+      await tester.pumpAndSettle();
+
+      expect(find.text('DOSIS PRICING'), findsOneWidget);
+      expect(find.text('DOSIS'), findsNothing);
+      expect(find.text('Min: 1.0 BTL - Max: 3.0 BTL'), findsOneWidget);
+
+      // Chemical row CounterInputs in order: spkDoseUsage, doseUsage, applicationVolume, freq
+      final inputs = tester
+          .widgetList<CounterInput>(find.byType(CounterInput))
+          .toList();
+      expect(inputs.length, 4);
+
+      final spkInput = inputs[0];
+      expect(spkInput.min, 1.0);
+      expect(spkInput.max, 3.0);
+
+      final pricingInput = inputs[1];
+      // SPK dose (2.0) is the floor for the pricing dose; no master max.
+      expect(pricingInput.min, 2.0);
+      expect(pricingInput.max, isNull);
+
+      // Raising SPK above the pricing dose (5.0) lifts the pricing dose.
+      spkInput.onChanged(6.0);
+      expect(controller.supplies.single.spkDoseUsage.value, 6.0);
+      expect(controller.supplies.single.doseUsage.value, 6.0);
+      // Lowering SPK leaves the pricing dose untouched.
+      spkInput.onChanged(2.0);
+      expect(controller.supplies.single.doseUsage.value, 6.0);
+    },
+  );
+
   testWidgets(
     'PricingItemTab renders formatted price for BBM and editable input for Add-on',
     (tester) async {

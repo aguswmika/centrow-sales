@@ -25,6 +25,9 @@ class PricingDetailSupply {
   final String? treatmentMethodId;
   final String? treatmentMethodCode;
   final String? treatmentMethodName;
+  final String? pestName;
+  final double? doseMinLimit;
+  final double? doseMaxLimit;
   final String? areaKerja;
   final String? note;
   final int? installedUnits;
@@ -56,6 +59,9 @@ class PricingDetailSupply {
     this.treatmentMethodId,
     this.treatmentMethodCode,
     this.treatmentMethodName,
+    this.pestName,
+    this.doseMinLimit,
+    this.doseMaxLimit,
     this.areaKerja,
     this.note,
     this.installedUnits,

@@ -95,21 +95,24 @@ class PricingSupplyTab extends StatelessWidget {
                 [
                   'Bahan Kimia',
                   'Dosis SPK',
-                  'Dosis',
+                  'Dosis Pricing',
                   'Volume Pengaplikasian',
                   'Frekuensi',
                   '',
                 ],
                 flexes: const [4, 3, 3, 3, 2],
               ),
-              for (final row in chemicals)
-                PricingSupplyRowWidget(
-                  key: ObjectKey(row),
-                  row: row,
-                  controller: controller,
-                  hasUnitColumn: true,
-                  isReadOnly: isReadOnly,
-                ),
+              for (final group in _groupByPest(chemicals)) ...[
+                if (group.key != null) _PestGroupHeader(name: group.key!),
+                for (final row in group.value)
+                  PricingSupplyRowWidget(
+                    key: ObjectKey(row),
+                    row: row,
+                    controller: controller,
+                    hasUnitColumn: true,
+                    isReadOnly: isReadOnly,
+                  ),
+              ],
             ],
             if (tools.isNotEmpty) ...[
               if (chemicals.isNotEmpty) const SizedBox(height: 16.0),
@@ -150,6 +153,43 @@ class PricingSupplyTab extends StatelessWidget {
   }
 }
 
+/// Groups chemicals by target pest (display only), keeping first-seen order.
+/// Rows without a pest go under a `null` key, placed last.
+List<MapEntry<String?, List<PricingSupplyRow>>> _groupByPest(
+  List<PricingSupplyRow> rows,
+) {
+  final groups = <String?, List<PricingSupplyRow>>{};
+  for (final r in rows) {
+    final name = (r.pestName?.trim().isEmpty ?? true)
+        ? null
+        : r.pestName!.trim();
+    groups.putIfAbsent(name, () => []).add(r);
+  }
+  final entries = groups.entries.toList();
+  entries.sort((a, b) => (a.key == null ? 1 : 0) - (b.key == null ? 1 : 0));
+  return entries;
+}
+
+class _PestGroupHeader extends StatelessWidget {
+  final String name;
+  const _PestGroupHeader({required this.name});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      decoration: const BoxDecoration(
+        color: AppColors.subtle,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Text(
+        'Hama: $name',
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
 String _treatmentMethodLabel(String? name, String? code) {
   if (name != null && name.isNotEmpty) return name;
   if (code != null && code.isNotEmpty) return code;
@@ -169,6 +209,17 @@ class PricingSupplyRowWidget extends StatelessWidget {
     this.hasUnitColumn = false,
     this.isReadOnly = false,
   });
+
+  /// Short unit code (e.g. "ML") used for the min/max dose hint.
+  String _getDoseUnitCode() {
+    if (row.doseUnitId.value.isNotEmpty) {
+      final matched = controller.uoms.value
+          .where((u) => u.id == row.doseUnitId.value)
+          .firstOrNull;
+      if (matched != null && matched.code.isNotEmpty) return matched.code;
+    }
+    return row.uomCode;
+  }
 
   String _getDoseUnitDisplayName() {
     if (row.doseUnitId.value.isNotEmpty) {
@@ -194,6 +245,7 @@ class PricingSupplyRowWidget extends StatelessWidget {
     return SignalBuilder(
       builder: (context) {
         final doseUnitDisplay = _getDoseUnitDisplayName();
+        final doseUnitCode = _getDoseUnitCode();
         return Container(
           decoration: const BoxDecoration(
             color: AppColors.surface,
@@ -336,7 +388,7 @@ class PricingSupplyRowWidget extends StatelessWidget {
                             row.doseMaxLimit != null) ...[
                           const SizedBox(height: 4.0),
                           Text(
-                            'Min: ${row.doseMinLimit} - Max: ${row.doseMaxLimit}',
+                            'Min: ${row.doseMinLimit} $doseUnitCode - Max: ${row.doseMaxLimit} $doseUnitCode',
                             style: const TextStyle(
                               fontSize: 11.0,
                               color: AppColors.muted,
@@ -354,10 +406,17 @@ class PricingSupplyRowWidget extends StatelessWidget {
                         Expanded(
                           child: CounterInput(
                             initialValue: row.spkDoseUsage.value,
-                            min: 0.1,
+                            min: row.doseMinLimit ?? 0.1,
+                            max: row.doseMaxLimit,
                             enabled: !isReadOnly,
                             onChanged: (val) {
-                              row.spkDoseUsage.value = val;
+                              batch(() {
+                                row.spkDoseUsage.value = val;
+                                // SPK dose is the floor for the pricing dose.
+                                if (row.doseUsage.value < val) {
+                                  row.doseUsage.value = val;
+                                }
+                              });
                             },
                           ),
                         ),
@@ -383,8 +442,9 @@ class PricingSupplyRowWidget extends StatelessWidget {
                         Expanded(
                           child: CounterInput(
                             initialValue: row.doseUsage.value,
-                            min: row.doseMinLimit,
-                            max: row.doseMaxLimit,
+                            min: row.spkDoseUsage.value > 0.1
+                                ? row.spkDoseUsage.value
+                                : 0.1,
                             enabled: !isReadOnly,
                             onChanged: (val) {
                               row.doseUsage.value = val;

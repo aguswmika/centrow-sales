@@ -274,6 +274,7 @@ void main() {
         expect(row1.uomCode, 'ML');
         expect(row1.kind, 1);
         expect(row1.productMappingId.value, 'pm-101');
+        expect(row1.pestName, 'Rayap');
         expect(row1.doseUsage.value, 2.5);
         expect(row1.doseUnitId.value, 'uom-ml');
         expect(row1.treatmentMethodId.value, 'tm-1');
@@ -1205,9 +1206,159 @@ void main() {
         );
 
         chemRow.spkDoseUsage.value = 60.0;
+        chemRow.doseUsage.value = 60.0;
         expect(controller.validateInputs(), isNull);
       },
     );
+
+    test('validateInputs rejects Dosis SPK below master minimum limit', () {
+      controller.totalVisits.value = 10;
+      controller.markupPercent.value = 1000000.0;
+      final chemRow = PricingSupplyRow(
+        id: 'chem-1',
+        title: 'Chemical 1',
+        code: 'CHM-1',
+        uomCode: 'ML',
+        kind: 1,
+        initialTreatmentMethodId: 'tm-1',
+        initialDoseUsage: 2.0,
+        initialSpkDoseUsage: 0.5,
+        doseMinLimit: 1.0,
+        doseMaxLimit: 3.0,
+      );
+      controller.supplies.add(chemRow);
+
+      expect(
+        controller.validateInputs(),
+        'Dosis SPK untuk Chemical 1 tidak boleh kurang dari batas minimum (1.0).',
+      );
+
+      chemRow.spkDoseUsage.value = 1.0;
+      expect(controller.validateInputs(), isNull);
+    });
+
+    test('validateInputs rejects Dosis SPK above master maximum limit', () {
+      controller.totalVisits.value = 10;
+      controller.markupPercent.value = 1000000.0;
+      final chemRow = PricingSupplyRow(
+        id: 'chem-1',
+        title: 'Chemical 1',
+        code: 'CHM-1',
+        uomCode: 'ML',
+        kind: 1,
+        initialTreatmentMethodId: 'tm-1',
+        initialDoseUsage: 4.0,
+        initialSpkDoseUsage: 4.0,
+        doseMinLimit: 1.0,
+        doseMaxLimit: 3.0,
+      );
+      controller.supplies.add(chemRow);
+
+      expect(
+        controller.validateInputs(),
+        'Dosis SPK untuk Chemical 1 tidak boleh lebih dari batas maksimum (3.0).',
+      );
+
+      chemRow.spkDoseUsage.value = 3.0;
+      expect(controller.validateInputs(), isNull);
+    });
+
+    test(
+      'validateInputs accepts Dosis Pricing above master maximum when SPK is in range',
+      () {
+        controller.totalVisits.value = 10;
+        controller.markupPercent.value = 1000000.0;
+        controller.supplies.add(
+          PricingSupplyRow(
+            id: 'chem-1',
+            title: 'Chemical 1',
+            code: 'CHM-1',
+            uomCode: 'ML',
+            kind: 1,
+            initialTreatmentMethodId: 'tm-1',
+            initialDoseUsage: 5.0,
+            initialSpkDoseUsage: 2.0,
+            doseMinLimit: 1.0,
+            doseMaxLimit: 3.0,
+          ),
+        );
+
+        expect(controller.validateInputs(), isNull);
+      },
+    );
+
+    test('validateInputs accepts Dosis Pricing equal to Dosis SPK', () {
+      controller.totalVisits.value = 10;
+      controller.markupPercent.value = 1000000.0;
+      controller.supplies.add(
+        PricingSupplyRow(
+          id: 'chem-1',
+          title: 'Chemical 1',
+          code: 'CHM-1',
+          uomCode: 'ML',
+          kind: 1,
+          initialTreatmentMethodId: 'tm-1',
+          initialDoseUsage: 2.0,
+          initialSpkDoseUsage: 2.0,
+          doseMinLimit: 1.0,
+          doseMaxLimit: 3.0,
+        ),
+      );
+
+      expect(controller.validateInputs(), isNull);
+    });
+
+    test('validateInputs rejects Dosis Pricing below Dosis SPK', () {
+      controller.totalVisits.value = 10;
+      controller.markupPercent.value = 1000000.0;
+      final chemRow = PricingSupplyRow(
+        id: 'chem-1',
+        title: 'Chemical 1',
+        code: 'CHM-1',
+        uomCode: 'ML',
+        kind: 1,
+        initialTreatmentMethodId: 'tm-1',
+        initialDoseUsage: 1.5,
+        initialSpkDoseUsage: 2.0,
+        doseMinLimit: 1.0,
+        doseMaxLimit: 3.0,
+      );
+      controller.supplies.add(chemRow);
+
+      expect(
+        controller.validateInputs(),
+        'Dosis pricing untuk Chemical 1 tidak boleh kurang dari Dosis SPK.',
+      );
+
+      chemRow.doseUsage.value = 2.0;
+      expect(controller.validateInputs(), isNull);
+    });
+
+    test('validateInputs rejects Dosis Pricing of 0', () {
+      controller.totalVisits.value = 10;
+      controller.markupPercent.value = 1000000.0;
+      final chemRow = PricingSupplyRow(
+        id: 'chem-1',
+        title: 'Chemical 1',
+        code: 'CHM-1',
+        uomCode: 'ML',
+        kind: 1,
+        initialTreatmentMethodId: 'tm-1',
+        initialDoseUsage: 0.0,
+        initialSpkDoseUsage: 2.0,
+        doseMinLimit: 1.0,
+        doseMaxLimit: 3.0,
+      );
+      controller.supplies.add(chemRow);
+
+      expect(
+        controller.validateInputs(),
+        'Dosis pricing untuk Chemical 1 harus lebih dari 0.',
+      );
+
+      chemRow.doseUsage.value = 2.0;
+      expect(controller.validateInputs(), isNull);
+    });
 
     test(
       'buildRequest includes spk_dose_usage on chemicals and omits on tools',

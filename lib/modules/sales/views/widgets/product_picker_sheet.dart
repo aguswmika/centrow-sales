@@ -61,7 +61,7 @@ class _ProductPickerSheetState extends State<ProductPickerSheet> {
       case 3:
         return 'Pilih Bahan Bakar';
       case 4:
-        return 'Pilih Sewa Mesin';
+        return 'Pilih Tenaga Kerja';
       case 5:
         return 'Pilih Add On';
       case 6:

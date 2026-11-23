@@ -1,7 +1,7 @@
 name: centrow_sales
 description: "Centrow Sales"
 publish_to: "none"
-version: 1.0.3+4
+version: 1.0.4+5
 
 environment:
   sdk: ^3.12.2
@@ -28,6 +28,7 @@ dependencies:
   flutter_image_compress: ^2.4.0
   flutter_painter_v2: ^2.1.1
   material_ui: ^1.11.1
+  package_info_plus: ^10.2.2
 dev_dependencies:
   flutter_test:
     sdk: flutter

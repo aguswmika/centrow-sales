@@ -266,7 +266,7 @@ class PricingItemRowWidget extends StatelessWidget {
                 flex: 2,
                 child: CounterInput(
                   initialValue: row.qty.value,
-                  min: 1,
+                  min: row.spkQty.value < 1 ? 1 : row.spkQty.value.toDouble(),
                   enabled: !isReadOnly,
                   onChanged: (val) {
                     row.qty.value = val;
@@ -281,7 +281,13 @@ class PricingItemRowWidget extends StatelessWidget {
                   min: 1,
                   enabled: !isReadOnly,
                   onChanged: (val) {
-                    if (val >= 1) row.spkQty.value = val.toInt();
+                    if (val >= 1) {
+                      batch(() {
+                        row.spkQty.value = val.toInt();
+                        // SPK qty is the floor for the quantity.
+                        if (row.qty.value < val) row.qty.value = val;
+                      });
+                    }
                   },
                 ),
               ),

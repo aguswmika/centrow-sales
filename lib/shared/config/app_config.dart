@@ -1,6 +1,19 @@
+import 'package:package_info_plus/package_info_plus.dart';
+
 abstract final class AppConfig {
   static const String appName = 'Centrow Sales';
-  static const String appVersion = '1.0.3';
+
+  /// Single source of truth is `version:` in pubspec.yaml. Populated by
+  /// [init] at startup; the fallback only applies before init (e.g. in tests).
+  static String appVersion = '0.0.0';
+  static String buildNumber = '0';
+
+  static Future<void> init() async {
+    final info = await PackageInfo.fromPlatform();
+    appVersion = info.version;
+    buildNumber = info.buildNumber;
+  }
+
   static const bool isProd = true;
   static const String apiBaseUrl = isProd
       ? 'https://erp.nohama.id/api'

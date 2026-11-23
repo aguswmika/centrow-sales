@@ -28,6 +28,9 @@ class PricingDetailSupplyDto {
   final String? treatmentMethodCode;
   final String? treatmentMethodName;
   final double? actualDosageUsage;
+  final String? pestName;
+  final double? doseMinLimit;
+  final double? doseMaxLimit;
 
   double? get spkDoseUsage => actualDosageUsage;
 
@@ -59,6 +62,9 @@ class PricingDetailSupplyDto {
     this.note,
     this.installedUnits,
     this.actualDosageUsage,
+    this.pestName,
+    this.doseMinLimit,
+    this.doseMaxLimit,
   );
 
   factory PricingDetailSupplyDto.fromJson(
@@ -131,6 +137,10 @@ class PricingDetailSupplyDto {
     (j['actual_dosage_usage'] ?? j['spk_dose_usage']) == null
         ? null
         : ((j['actual_dosage_usage'] ?? j['spk_dose_usage']) as num).toDouble(),
+    (j['pest_name'] ?? (j['pest'] is Map ? j['pest']['name'] : null))
+        ?.toString(),
+    (j['dose_min_limit'] as num?)?.toDouble(),
+    (j['dose_max_limit'] as num?)?.toDouble(),
   );
 
   PricingDetailSupply toEntity() => PricingDetailSupply(
@@ -157,6 +167,9 @@ class PricingDetailSupplyDto {
     treatmentMethodId: treatmentMethodId,
     treatmentMethodCode: treatmentMethodCode,
     treatmentMethodName: treatmentMethodName,
+    pestName: pestName,
+    doseMinLimit: doseMinLimit,
+    doseMaxLimit: doseMaxLimit,
     areaKerja: areaKerja,
     note: note,
     installedUnits: installedUnits,

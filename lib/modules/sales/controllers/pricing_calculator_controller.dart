@@ -22,6 +22,7 @@ class PricingSupplyRow {
   final String uomCode;
   final String? uomName;
   final int kind; // 1 = chemical, 2 = tool
+  final String? pestName;
 
   final Signal<String?> treatmentMethodId;
   final Signal<String?> treatmentMethodName;
@@ -59,6 +60,7 @@ class PricingSupplyRow {
     required this.uomCode,
     this.uomName,
     required this.kind,
+    this.pestName,
     String? initialTreatmentMethodId,
     String? initialTreatmentMethodName,
     String? initialTreatmentMethodCode,
@@ -347,6 +349,7 @@ class PricingCalculatorController {
         uomCode: mapping.doseUnitCode,
         uomName: mapping.doseUnitName ?? mapping.doseUnitCode,
         kind: 1,
+        pestName: mapping.pestName,
         initialTreatmentMethodId: mapping.treatmentMethodId,
         initialTreatmentMethodName: mapping.treatmentMethodName,
         initialTreatmentMethodCode: mapping.treatmentMethodCode,
@@ -446,16 +449,23 @@ class PricingCalculatorController {
         return 'Metode penanganan untuk ${m.title} wajib dipilih.';
       }
       if (m.kind == 1) {
-        // Chemical: dose range
-        if (m.doseMinLimit != null && m.doseUsage.value < m.doseMinLimit!) {
-          return 'Dosis untuk ${m.title} tidak boleh kurang dari batas minimum (${m.doseMinLimit}).';
+        // Chemical: SPK dose range (master limits apply to Dosis SPK)
+        if (m.doseMinLimit != null && m.spkDoseUsage.value < m.doseMinLimit!) {
+          return 'Dosis SPK untuk ${m.title} tidak boleh kurang dari batas minimum (${m.doseMinLimit}).';
         }
-        if (m.doseMaxLimit != null && m.doseUsage.value > m.doseMaxLimit!) {
-          return 'Dosis untuk ${m.title} tidak boleh lebih dari batas maksimum (${m.doseMaxLimit}).';
+        if (m.doseMaxLimit != null && m.spkDoseUsage.value > m.doseMaxLimit!) {
+          return 'Dosis SPK untuk ${m.title} tidak boleh lebih dari batas maksimum (${m.doseMaxLimit}).';
         }
         // Chemical: SPK dose required
         if (m.spkDoseUsage.value <= 0) {
           return 'Dosis SPK untuk ${m.title} harus lebih dari 0.';
+        }
+        // Chemical: pricing dose must be > 0 and >= SPK dose (no master limit)
+        if (m.doseUsage.value <= 0) {
+          return 'Dosis pricing untuk ${m.title} harus lebih dari 0.';
+        }
+        if (m.doseUsage.value < m.spkDoseUsage.value) {
+          return 'Dosis pricing untuk ${m.title} tidak boleh kurang dari Dosis SPK.';
         }
       } else if (m.kind == 2) {
         // Tool
@@ -479,6 +489,9 @@ class PricingCalculatorController {
       }
       if (item.spkQty.value < 1) {
         return 'Jumlah SPK untuk ${item.title.value} minimal 1.';
+      }
+      if (item.qty.value < item.spkQty.value) {
+        return 'Jumlah ${item.title.value} tidak boleh kurang dari Jumlah SPK.';
       }
     }
 
@@ -625,6 +638,9 @@ class PricingCalculatorController {
                 ? s.doseUnitName
                 : (s.uomName.isNotEmpty ? s.uomName : s.uomCode),
             kind: s.supplyType,
+            pestName: s.pestName,
+            doseMinLimit: s.doseMinLimit,
+            doseMaxLimit: s.doseMaxLimit,
             initialProductMappingId: s.productMappingId,
             initialDoseUsage: s.doseUsage ?? s.qty,
             initialSpkDoseUsage:
